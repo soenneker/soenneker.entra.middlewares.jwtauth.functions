@@ -51,6 +51,6 @@
         <PackageReference Include="Soenneker.Functions.Attributes.AllowAnonymous" Version="11.0.40" />
         <PackageReference Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.25.0" />
         <PackageReference Include="Microsoft.Azure.Functions.Worker" Version="2.52.0" />
-        <PackageReference Include="Soenneker.Extensions.HttpRequestDatas" Version="11.0.195" />
+        <PackageReference Include="Soenneker.Extensions.HttpRequestDatas" Version="11.0.197" />
     </ItemGroup>
 </Project>
