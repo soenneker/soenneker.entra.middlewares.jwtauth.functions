@@ -46,11 +46,11 @@
 
     <ItemGroup>
         <PackageReference Include="Soenneker.Extensions.Configuration" Version="11.0.922" />
-        <PackageReference Include="Soenneker.Extensions.Task" Version="11.0.146" />
-        <PackageReference Include="Soenneker.Extensions.ValueTask" Version="11.0.139" />
-        <PackageReference Include="Soenneker.Functions.Attributes.AllowAnonymous" Version="11.0.40" />
+        <PackageReference Include="Soenneker.Extensions.Task" Version="11.0.147" />
+        <PackageReference Include="Soenneker.Extensions.ValueTask" Version="11.0.140" />
+        <PackageReference Include="Soenneker.Functions.Attributes.AllowAnonymous" Version="11.0.41" />
         <PackageReference Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.25.0" />
         <PackageReference Include="Microsoft.Azure.Functions.Worker" Version="2.52.0" />
-        <PackageReference Include="Soenneker.Extensions.HttpRequestDatas" Version="11.0.199" />
+        <PackageReference Include="Soenneker.Extensions.HttpRequestDatas" Version="11.0.201" />
     </ItemGroup>
 </Project>
