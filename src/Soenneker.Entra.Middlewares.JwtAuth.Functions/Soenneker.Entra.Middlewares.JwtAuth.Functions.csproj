@@ -45,7 +45,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Soenneker.Extensions.Configuration" Version="11.0.921" />
+        <PackageReference Include="Soenneker.Extensions.Configuration" Version="11.0.922" />
         <PackageReference Include="Soenneker.Extensions.Task" Version="11.0.146" />
         <PackageReference Include="Soenneker.Extensions.ValueTask" Version="11.0.139" />
         <PackageReference Include="Soenneker.Functions.Attributes.AllowAnonymous" Version="11.0.40" />
