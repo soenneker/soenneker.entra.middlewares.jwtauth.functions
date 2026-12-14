@@ -185,7 +185,16 @@ public sealed class JwtAuthMiddleware : IJwtAuthMiddleware
                     _logger.LogDebug("JWT contains Key ID: {Kid}", kid);
                 }
 
-                SecurityKey? match = cfg.SigningKeys.FirstOrDefault(k => string.Equals(k.KeyId, kid, StringComparison.Ordinal));
+                SecurityKey? match = null;
+                foreach (SecurityKey key in cfg.SigningKeys)
+                {
+                    if (string.Equals(key.KeyId, kid, StringComparison.Ordinal))
+                    {
+                        match = key;
+                        break;
+                    }
+                }
+
                 tvp.IssuerSigningKeys = match is not null ? [match] : cfg.SigningKeys;
 
                 if (_enableVerboseLogging && _logger.IsEnabled(LogLevel.Debug))
@@ -267,7 +276,8 @@ public sealed class JwtAuthMiddleware : IJwtAuthMiddleware
             // Optional: stash the principal for downstream functions
             ctx.Items["User"] = principal;
 
-            _logger.LogInformation("JWT authentication successful - Function: {Function}, Method: {Method}", ctx.FunctionDefinition.Name, req.Method);
+            if (_logger.IsEnabled(LogLevel.Information))
+                _logger.LogInformation("JWT authentication successful - Function: {Function}, Method: {Method}", ctx.FunctionDefinition.Name, req.Method);
 
             await next(ctx)
                 .NoSync();
