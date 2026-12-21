@@ -41,6 +41,15 @@ public sealed class JwtAuthMiddlewareTests : HostedUnitTest
         await Assert.That(() => new JwtAuthMiddleware(configuration, NullLogger<JwtAuthMiddleware>.Instance)).Throws<InvalidOperationException>();
     }
 
+    [Test]
+    public async ValueTask Rejects_explicitly_empty_algorithm_configuration()
+    {
+        IConfiguration configuration = BuildConfiguration("https://login.example.com/.well-known/openid-configuration", true, true);
+        configuration["Jwt:ValidAlgorithms"] = string.Empty;
+
+        await Assert.That(() => new JwtAuthMiddleware(configuration, NullLogger<JwtAuthMiddleware>.Instance)).Throws<InvalidOperationException>();
+    }
+
     private static IConfiguration BuildConfiguration(string metadataAddress, bool includeIssuer, bool includeAudience)
     {
         var values = new Dictionary<string, string?>

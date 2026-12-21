@@ -29,6 +29,10 @@ namespace Soenneker.Entra.Middlewares.JwtAuth.Functions;
 /// <inheritdoc cref="IJwtAuthMiddleware" />
 public sealed class JwtAuthMiddleware : IJwtAuthMiddleware
 {
+    private static readonly Action<ILogger, string, string, Exception?> _logSuccess =
+        LoggerMessage.Define<string, string>(LogLevel.Information, default, "JWT authentication successful - Function: {Function}, Method: {Method}",
+            new LogDefineOptions { SkipEnabledCheck = true });
+
     private readonly JwtSecurityTokenHandler _handler = new() { MapInboundClaims = false };
     private readonly ConfigurationManager<OpenIdConnectConfiguration> _cfgMgr;
     private readonly TokenValidationParameters _baseParams;
@@ -83,9 +87,10 @@ public sealed class JwtAuthMiddleware : IJwtAuthMiddleware
 
         string[] issuers = config.GetSection("Jwt:ValidIssuers").GetChildren().Select(section => section.Value ?? throw new InvalidOperationException("JWT list values must not be null.")).ToArray();
         string[] audiences = config.GetSection("Jwt:ValidAudiences").GetChildren().Select(section => section.Value ?? throw new InvalidOperationException("JWT list values must not be null.")).ToArray();
-        string[] algorithms = config.GetSection("Jwt:ValidAlgorithms").GetChildren().Select(section => section.Value ?? throw new InvalidOperationException("JWT list values must not be null.")).ToArray();
+        IConfigurationSection algorithmSection = config.GetSection("Jwt:ValidAlgorithms");
+        string[] algorithms = algorithmSection.GetChildren().Select(section => section.Value ?? throw new InvalidOperationException("JWT list values must not be null.")).ToArray();
 
-        if (!config.GetSection("Jwt:ValidAlgorithms").Exists())
+        if (algorithms.Length == 0 && algorithmSection.Value is null)
             algorithms = [SecurityAlgorithms.RsaSha256];
 
         if (issuers.Length == 0)
@@ -99,9 +104,12 @@ public sealed class JwtAuthMiddleware : IJwtAuthMiddleware
 
         TimeSpan skew = TimeSpan.FromSeconds(int.Parse(config["Jwt:ClockSkewSeconds"] ?? config["ClockSkewSeconds"] ?? "120", CultureInfo.InvariantCulture));
 
-        _logger.LogInformation(
-            "Initializing JWT configuration - Metadata: {MetadataAddress}, Issuers: {IssuerCount}, Audiences: {AudienceCount}, ClockSkew: {ClockSkew}s",
-            meta, issuers.Length, audiences.Length, skew.TotalSeconds);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "Initializing JWT configuration - Metadata: {MetadataAddress}, Issuers: {IssuerCount}, Audiences: {AudienceCount}, ClockSkew: {ClockSkew}s",
+                meta, issuers.Length, audiences.Length, skew.TotalSeconds);
+        }
 
         var retriever = new HttpDocumentRetriever { RequireHttps = true };
 
@@ -277,7 +285,7 @@ public sealed class JwtAuthMiddleware : IJwtAuthMiddleware
             ctx.Items["User"] = principal;
 
             if (_logger.IsEnabled(LogLevel.Information))
-                _logger.LogInformation("JWT authentication successful - Function: {Function}, Method: {Method}", ctx.FunctionDefinition.Name, req.Method);
+                _logSuccess(_logger, ctx.FunctionDefinition.Name, req.Method, null);
 
             await next(ctx)
                 .NoSync();
@@ -316,8 +324,12 @@ public sealed class JwtAuthMiddleware : IJwtAuthMiddleware
     {
         try
         {
-            JwtSecurityToken? tok = _handler.ReadJwtToken(jwt);
-            return tok.Header?.Kid;
+            // Only the key hint is needed here. ValidateToken still authenticates the full token.
+            if (!_handler.CanReadToken(jwt))
+                return null;
+
+            int separator = jwt.IndexOf('.');
+            return separator > 0 ? JwtHeader.Base64UrlDeserialize(jwt[..separator]).Kid : null;
         }
         catch
         {
