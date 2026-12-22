@@ -33,6 +33,23 @@ public sealed class JwtAuthMiddleware : IJwtAuthMiddleware
         LoggerMessage.Define<string, string>(LogLevel.Information, default, "JWT authentication successful - Function: {Function}, Method: {Method}",
             new LogDefineOptions { SkipEnabledCheck = true });
 
+    private static readonly Action<ILogger, string, Exception?> _logAnonymous =
+        LoggerMessage.Define<string>(LogLevel.Debug, default, "JWT middleware bypassed via [AllowAnonymousFunction] for: {Name}", new LogDefineOptions { SkipEnabledCheck = true });
+    private static readonly Action<ILogger, string, string, Exception?> _logMissing =
+        LoggerMessage.Define<string, string>(LogLevel.Warning, default, "Missing Bearer token - Function: {Function}, Method: {Method}");
+    private static readonly Action<ILogger, int, Exception?> _logLength =
+        LoggerMessage.Define<int>(LogLevel.Debug, default, "Bearer token found, length: {TokenLength}", new LogDefineOptions { SkipEnabledCheck = true });
+    private static readonly Action<ILogger, string, Exception?> _logKeyId =
+        LoggerMessage.Define<string>(LogLevel.Debug, default, "JWT contains Key ID: {Kid}", new LogDefineOptions { SkipEnabledCheck = true });
+    private static readonly Action<ILogger, string, Exception?> _logMatched =
+        LoggerMessage.Define<string>(LogLevel.Debug, default, "Found matching signing key for Kid: {Kid}", new LogDefineOptions { SkipEnabledCheck = true });
+    private static readonly Action<ILogger, string, Exception?> _logUnmatched =
+        LoggerMessage.Define<string>(LogLevel.Debug, default, "No matching signing key found for Kid: {Kid}, using all available keys", new LogDefineOptions { SkipEnabledCheck = true });
+    private static readonly Action<ILogger, string, string, string, Exception?> _logInvalidCaller =
+        LoggerMessage.Define<string, string, string>(LogLevel.Warning, default, "Invalid caller (azp/appid) - Expected: {Expected}, Found azp: {Azp}, Found appid: {Appid}");
+    private static readonly Action<ILogger, string, string, Exception?> _logFailed =
+        LoggerMessage.Define<string, string>(LogLevel.Error, default, "JWT validation failed - Function: {Function}, Method: {Method}");
+
     private readonly JwtSecurityTokenHandler _handler = new() { MapInboundClaims = false };
     private readonly ConfigurationManager<OpenIdConnectConfiguration> _cfgMgr;
     private readonly TokenValidationParameters _baseParams;
@@ -151,7 +168,7 @@ public sealed class JwtAuthMiddleware : IJwtAuthMiddleware
         if (_isAnonymous(ctx))
         {
             if (_enableVerboseLogging && _logger.IsEnabled(LogLevel.Debug))
-                _logger.LogDebug("JWT middleware bypassed via [AllowAnonymousFunction] for: {Name}", ctx.FunctionDefinition.Name);
+                _logAnonymous(_logger, ctx.FunctionDefinition.Name, null);
 
             await next(ctx)
                 .NoSync();
@@ -160,7 +177,7 @@ public sealed class JwtAuthMiddleware : IJwtAuthMiddleware
 
         if (!req.TryGetBearer(out ReadOnlySpan<char> tokenSpan, out _))
         {
-            _logger.LogWarning("Missing Bearer token - Function: {Function}, Method: {Method}", ctx.FunctionDefinition.Name, req.Method);
+            _logMissing(_logger, ctx.FunctionDefinition.Name, req.Method, null);
             await req.WriteUnauthorized("Missing Bearer token")
                      .NoSync();
             return;
@@ -170,7 +187,7 @@ public sealed class JwtAuthMiddleware : IJwtAuthMiddleware
 
         if (_enableVerboseLogging && _logger.IsEnabled(LogLevel.Debug))
         {
-            _logger.LogDebug("Bearer token found, length: {TokenLength}", jwt.Length);
+            _logLength(_logger, jwt.Length, null);
         }
 
         try
@@ -190,7 +207,7 @@ public sealed class JwtAuthMiddleware : IJwtAuthMiddleware
             {
                 if (_enableVerboseLogging && _logger.IsEnabled(LogLevel.Debug))
                 {
-                    _logger.LogDebug("JWT contains Key ID: {Kid}", kid);
+                    _logKeyId(_logger, kid, null);
                 }
 
                 SecurityKey? match = null;
@@ -209,11 +226,11 @@ public sealed class JwtAuthMiddleware : IJwtAuthMiddleware
                 {
                     if (match is not null)
                     {
-                        _logger.LogDebug("Found matching signing key for Kid: {Kid}", kid);
+                        _logMatched(_logger, kid, null);
                     }
                     else
                     {
-                        _logger.LogDebug("No matching signing key found for Kid: {Kid}, using all available keys", kid);
+                        _logUnmatched(_logger, kid, null);
                     }
                 }
             }
@@ -268,8 +285,7 @@ public sealed class JwtAuthMiddleware : IJwtAuthMiddleware
                 string? appid = principal.FindFirst("appid")
                                          ?.Value;
 
-                _logger.LogWarning("Invalid caller (azp/appid) - Expected: {Expected}, Found azp: {Azp}, Found appid: {Appid}", _expectedAzpOrAppId,
-                    azp ?? "null", appid ?? "null");
+                _logInvalidCaller(_logger, _expectedAzpOrAppId, azp ?? "null", appid ?? "null", null);
 
                 await req.WriteUnauthorized("Invalid caller (azp/appid)")
                          .NoSync();
@@ -296,7 +312,7 @@ public sealed class JwtAuthMiddleware : IJwtAuthMiddleware
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "JWT validation failed - Function: {Function}, Method: {Method}", ctx.FunctionDefinition.Name, req.Method);
+            _logFailed(_logger, ctx.FunctionDefinition.Name, req.Method, ex);
             await req.WriteUnauthorized("Unauthorized")
                      .NoSync();
         }
