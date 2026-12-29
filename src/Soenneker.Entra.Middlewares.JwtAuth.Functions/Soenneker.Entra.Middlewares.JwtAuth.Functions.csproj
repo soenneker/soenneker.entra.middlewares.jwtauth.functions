@@ -46,8 +46,8 @@
 
     <ItemGroup>
         <PackageReference Include="Soenneker.Extensions.Configuration" Version="11.0.927" />
-        <PackageReference Include="Soenneker.Extensions.Task" Version="11.0.151" />
-        <PackageReference Include="Soenneker.Extensions.ValueTask" Version="11.0.143" />
+        <PackageReference Include="Soenneker.Extensions.Task" Version="11.0.152" />
+        <PackageReference Include="Soenneker.Extensions.ValueTask" Version="11.0.144" />
         <PackageReference Include="Soenneker.Functions.Attributes.AllowAnonymous" Version="11.0.42" />
         <PackageReference Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.26.0" />
         <PackageReference Include="Microsoft.Azure.Functions.Worker" Version="2.52.0" />
